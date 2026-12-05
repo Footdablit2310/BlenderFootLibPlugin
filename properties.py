@@ -1,7 +1,7 @@
 """Scene-level project settings for FootLib Tools."""
 
 import bpy
-from bpy.props import StringProperty
+from bpy.props import FloatProperty, StringProperty
 
 
 def register():
@@ -21,10 +21,18 @@ def register():
         subtype="DIR_PATH",
         default="//",
     )
+    bpy.types.Scene.footlib_units_per_blender_unit = FloatProperty(
+        name="Model Units per Blender Unit",
+        description="How many 1/16-block model units correspond to one Blender unit",
+        default=8.0,
+        min=0.001,
+        precision=3,
+    )
 
 
 def unregister():
     for name in (
+        "footlib_units_per_blender_unit",
         "footlib_export_directory",
         "footlib_block_name",
         "footlib_namespace",

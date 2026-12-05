@@ -18,9 +18,10 @@ class FOOTLIB_PT_project(bpy.types.Panel):
         column.prop(scene, "footlib_namespace")
         column.prop(scene, "footlib_block_name")
         column.prop(scene, "footlib_export_directory")
+        column.prop(scene, "footlib_units_per_blender_unit")
 
         layout.separator()
-        layout.label(text="Exporter and animation tools are being added.", icon="INFO")
+        layout.operator("footlib.export_model", icon="EXPORT")
 
 
 _CLASSES = (FOOTLIB_PT_project,)
