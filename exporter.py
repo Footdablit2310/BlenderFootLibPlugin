@@ -223,6 +223,8 @@ def export_block_assets(context, report=None):
         mtl_lines.append("")
     (model_dir / f"{block_name}.mtl").write_text("\n".join(mtl_lines), encoding="utf-8")
 
+    obj_path = model_dir / f"{block_name}.obj"
+    mtl_path = model_dir / f"{block_name}.mtl"
     if report:
         report({"INFO"}, f"Exported {len(mesh_objects)} mesh objects and {len(materials)} material variants.")
     return {
