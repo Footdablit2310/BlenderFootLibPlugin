@@ -44,18 +44,19 @@ blender --command extension validate
 
 Visible mesh objects are evaluated through Blender's dependency graph, so modifiers are included. Geometry is baked into world space and converted from Blender's Z-up coordinates to FootLib's Y-up coordinates. UVs and triangulated faces are exported.
 
-Materials use the Principled BSDF Base Color image connection when present. Texture images are copied or saved as PNG. MTL `animPartIndex` values identify the nearest ancestor Empty used as an animation anchor; unanchored geometry uses `-1`.
+Materials use the Principled BSDF Base Color image connection when present. Texture images are copied or saved as PNG. MTL `animPartIndex` values identify the nearest parent object used as an animation anchor; geometry without an ancestor anchor uses `-1`.
 
-## Named animation anchors
+## Automatic named animation anchors
 
-An Empty object is an animation anchor by default. Use Blender parenting to create a hierarchy:
+Anchors are discovered automatically from Blender parenting. **Any object with one or more children becomes an anchor**, regardless of whether it is an Empty, mesh, or another object type.
 
-- Give each Empty a readable name, or set its custom property `footlib_anchor_name`.
-- Parent mesh objects under the anchor whose animation part they belong to.
-- Parent child anchor Empties under parent anchor Empties to create inherited transform groups.
-- Set the custom property `footlib_anchor` to `false` on an Empty to exclude it from anchor discovery.
+- Use ordinary Blender parent-child relationships to build the hierarchy.
+- The object's name becomes its anchor name; nested parent names form the anchor path.
+- Mesh objects that are themselves parents are both geometry and anchors.
+- A mesh child is assigned to its nearest ancestor anchor.
+- Objects without children do not become anchors. Geometry without an ancestor anchor uses `animPartIndex -1`.
 
-Anchor pivots are exported from the Empty's world-space origin. Child anchors inherit through the parent relationship and have independent local tracks.
+Anchor pivots are exported from each parent object's world-space origin. Child anchors inherit through the parent relationship and have independent local animation tracks. No Empty objects or custom anchor properties are required.
 
 ## Animation editor
 
