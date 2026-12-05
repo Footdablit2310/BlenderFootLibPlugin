@@ -127,10 +127,10 @@ def export_block_assets(context, report=None):
         key=lambda item: _anchor_id(item),
     )
     for obj in anchor_objects:
-        parent = _nearest_anchor(obj)
+        parent = _nearest_anchor(obj.parent)
         anchor_id = _anchor_id(obj)
         if anchor_id in anchors:
-            raise ValueError(f'Duplicate anchor path "{anchor_id}". Rename one of the Empty objects.')
+            raise ValueError(f'Duplicate anchor path "{anchor_id}". Rename one of the parent objects.')
         anchor_indices[obj] = len(anchor_indices)
         anchors[anchor_id] = {
             "id": anchor_id,
