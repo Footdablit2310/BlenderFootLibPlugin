@@ -21,8 +21,7 @@ class FOOTLIB_PT_project(bpy.types.Panel):
         column.prop(scene, "footlib_units_per_blender_unit")
 
         layout.separator()
-        layout.operator("footlib.export_model", icon="EXPORT")
-        layout.operator("footlib.export_all", icon="PACKAGE")
+        layout.label(text="Use File > Export > FootLib Assets to export.", icon="INFO")
 
 
 _CLASSES = (FOOTLIB_PT_project,)
