@@ -474,7 +474,7 @@ class FOOTLIB_PT_animation(bpy.types.Panel):
         controls.operator("footlib.remove_track", text="", icon="REMOVE")
 
         if not 0 <= animation.active_track_index < len(animation.tracks):
-            layout.label(text="Select an Empty and add its anchor track.")
+            layout.label(text="Select a parent object with children and add its anchor track.")
             return
 
         track = animation.tracks[animation.active_track_index]
