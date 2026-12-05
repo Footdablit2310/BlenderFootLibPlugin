@@ -7,5 +7,5 @@ maintainer = "Footdablit2310"
 type = "add-on"
 blender_version_min = "5.0.0"
 license = [
-  "SPDX:MIT",
+  "SPDX:GPL-3.0-only",
 ]
