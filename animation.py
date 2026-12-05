@@ -398,6 +398,18 @@ class FOOTLIB_OT_export_all(bpy.types.Operator):
     bl_description = "Export the OBJ, MTL, PNG textures, and named-anchor animation JSON"
     bl_options = {"REGISTER"}
 
+    def invoke(self, context, event):
+        return context.window_manager.invoke_props_dialog(self, width=420)
+
+    def draw(self, context):
+        scene = context.scene
+        layout = self.layout
+        layout.label(text="FootLib Export Configuration")
+        layout.prop(scene, "footlib_namespace")
+        layout.prop(scene, "footlib_block_name")
+        layout.prop(scene, "footlib_export_directory")
+        layout.prop(scene, "footlib_units_per_blender_unit")
+
     def execute(self, context):
         try:
             from .exporter import export_block_assets
@@ -411,6 +423,14 @@ class FOOTLIB_OT_export_all(bpy.types.Operator):
             f"Exported model to {model_result['obj'].parent} and animation to {animation_path}",
         )
         return {"FINISHED"}
+
+
+def _draw_footlib_export_menu(self, context):
+    self.layout.operator(
+        "footlib.export_all",
+        text="FootLib Assets (.obj + animation)",
+        icon="PACKAGE",
+    )
 
 
 class FOOTLIB_PT_animation(bpy.types.Panel):
