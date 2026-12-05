@@ -22,6 +22,7 @@ class FOOTLIB_PT_project(bpy.types.Panel):
 
         layout.separator()
         layout.operator("footlib.export_model", icon="EXPORT")
+        layout.operator("footlib.export_all", icon="PACKAGE")
 
 
 _CLASSES = (FOOTLIB_PT_project,)

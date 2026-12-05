@@ -116,9 +116,11 @@ def export_block_assets(context, report=None):
 
     anchors = {}
     anchor_indices = {}
-    for obj in sorted(scene.objects, key=lambda item: item.name):
-        if obj.type != "EMPTY" or not obj.get("footlib_anchor", True):
-            continue
+    anchor_objects = sorted(
+        (obj for obj in scene.objects if obj.type == "EMPTY" and obj.get("footlib_anchor", True)),
+        key=lambda item: _anchor_id(item),
+    )
+    for obj in anchor_objects:
         parent = _nearest_anchor(obj)
         anchor_id = _anchor_id(obj)
         if anchor_id in anchors:
