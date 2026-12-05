@@ -83,4 +83,4 @@ The JSON uses FootLib's named-anchor format with top-level `anchors` and `animat
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+GNU General Public License v3.0 only. See [LICENSE](LICENSE).
