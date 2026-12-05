@@ -1,0 +1,53 @@
+name: Validate Blender extension source
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  source-validation:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.11", "3.13"]
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Compile Python sources
+        run: python -m compileall -q .
+
+      - name: Validate extension manifest
+        run: |
+          python - <<'PY'
+          import tomllib
+          from pathlib import Path
+
+          manifest = tomllib.loads(Path("blender_manifest.toml").read_text())
+          required = {
+              "schema_version",
+              "id",
+              "version",
+              "name",
+              "tagline",
+              "maintainer",
+              "type",
+              "blender_version_min",
+              "license",
+          }
+          missing = required - manifest.keys()
+          if missing:
+              raise SystemExit(f"Missing manifest fields: {sorted(missing)}")
+          if manifest["type"] != "add-on":
+              raise SystemExit("Extension type must be 'add-on'.")
+          if manifest["blender_version_min"] != "5.0.0":
+              raise SystemExit("This add-on targets Blender 5.0 and newer.")
+          print("Manifest is structurally valid.")
+          PY
