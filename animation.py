@@ -220,15 +220,24 @@ class FOOTLIB_OT_capture_keyframe(bpy.types.Operator):
         units = scene.footlib_units_per_blender_unit
         keyframe.rotation = _rotation_to_footlib(anchor)
         keyframe.translation = _translation_to_footlib(anchor, units)
-        ordered = sorted(track.keyframes, key=lambda item: item.frame)
+        ordered = [
+            {
+                "frame": item.frame,
+                "rotation": tuple(item.rotation),
+                "translation": tuple(item.translation),
+                "easing": item.easing,
+                "interpolation": item.interpolation,
+            }
+            for item in sorted(track.keyframes, key=lambda item: item.frame)
+        ]
         track.keyframes.clear()
         for source in ordered:
             target = track.keyframes.add()
-            target.frame = source.frame
-            target.rotation = source.rotation
-            target.translation = source.translation
-            target.easing = source.easing
-            target.interpolation = source.interpolation
+            target.frame = source["frame"]
+            target.rotation = source["rotation"]
+            target.translation = source["translation"]
+            target.easing = source["easing"]
+            target.interpolation = source["interpolation"]
         return {"FINISHED"}
 
 
@@ -263,11 +272,15 @@ def build_animation_document(context):
         raise ValueError("Scene frame rate must be greater than zero.")
 
     anchors = {}
-    anchor_objects = [
-        obj for obj in scene.objects
-        if obj.type == "EMPTY" and obj.get("footlib_anchor", True)
-    ]
-    for obj in sorted(anchor_objects, key=lambda item: anchor_path(item)):
+    anchor_objects = sorted(
+        (
+            obj for obj in scene.objects
+            if obj.type == "EMPTY" and obj.get("footlib_anchor", True)
+        ),
+        key=lambda item: anchor_path(item),
+    )
+    anchor_indices = {}
+    for obj in anchor_objects:
         anchor_id = anchor_path(obj)
         if anchor_id in anchors:
             raise ValueError(f'Duplicate anchor path "{anchor_id}".')
@@ -276,6 +289,7 @@ def build_animation_document(context):
             parent.type == "EMPTY" and parent.get("footlib_anchor", True)
         ):
             parent = parent.parent
+        anchor_indices[obj.name] = len(anchor_indices)
         anchors[anchor_id] = {
             "parent": anchor_path(parent) if parent else None,
             "pivot": [
@@ -288,6 +302,33 @@ def build_animation_document(context):
             ],
             "parts": [],
         }
+
+    # Keep JSON part ownership identical to the MTL animPartIndex values.
+    depsgraph = context.evaluated_depsgraph_get()
+    for obj in sorted(
+        (item for item in scene.objects if item.type == "MESH" and item.visible_get()),
+        key=lambda item: item.name,
+    ):
+        parent = obj.parent
+        while parent is not None and not (
+            parent.type == "EMPTY" and parent.get("footlib_anchor", True)
+        ):
+            parent = parent.parent
+        if parent is None:
+            continue
+        evaluated = obj.evaluated_get(depsgraph)
+        mesh = evaluated.to_mesh()
+        if mesh is None:
+            continue
+        try:
+            mesh.calc_loop_triangles()
+            if mesh.loop_triangles:
+                anchor_id = anchor_path(parent)
+                part_index = anchor_indices[parent.name]
+                if part_index not in anchors[anchor_id]["parts"]:
+                    anchors[anchor_id]["parts"].append(part_index)
+        finally:
+            evaluated.to_mesh_clear()
 
     animations = {}
     for animation in scene.footlib_animations:
@@ -343,7 +384,7 @@ def export_animation_json(context):
     block_name = re.sub(r"[^a-z0-9_./-]+", "_", scene.footlib_block_name.strip().lower())
     output = (
         Path(bpy.path.abspath(scene.footlib_export_directory))
-        / "assets" / namespace / "animation" / f"{Path(block_name).name}.json"
+        / "assets" / namespace / "animation" / f"{block_name}.json"
     )
     output.parent.mkdir(parents=True, exist_ok=True)
     document = build_animation_document(context)

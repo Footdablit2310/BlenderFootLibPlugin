@@ -155,6 +155,8 @@ def export_block_assets(context, report=None):
             uv_layer = mesh.uv_layers.active
             anchor = _nearest_anchor(obj)
             anchor_index = anchor_indices.get(anchor.name, -1) if anchor else -1
+            if not mesh.loop_triangles:
+                continue
             if anchor and anchor_index not in anchors[anchor.name]["parts"]:
                 anchors[anchor.name]["parts"].append(anchor_index)
 
@@ -224,8 +226,8 @@ def export_block_assets(context, report=None):
     if report:
         report({"INFO"}, f"Exported {len(mesh_objects)} mesh objects and {len(materials)} material variants.")
     return {
-        "obj": model_dir / f"{block_name}.obj",
-        "mtl": model_dir / f"{block_name}.mtl",
+        "obj": obj_path,
+        "mtl": mtl_path,
         "texture_directory": texture_dir,
         "anchor_count": len(anchors),
     }
