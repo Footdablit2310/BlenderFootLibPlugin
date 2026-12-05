@@ -47,7 +47,7 @@ def anchor_path(obj):
     segments = []
     current = obj
     while current is not None:
-        if current.type == "EMPTY" and current.get("footlib_anchor", True):
+        if current.children:
             segments.append(_safe_segment(current.get("footlib_anchor_name", current.name)))
         current = current.parent
     return "/".join(reversed(segments))
@@ -55,7 +55,7 @@ def anchor_path(obj):
 
 def _selected_anchor(context):
     obj = context.view_layer.objects.active
-    if obj is None or obj.type != "EMPTY" or not obj.get("footlib_anchor", True):
+    if obj is None or not obj.children:
         return None
     return obj
 
@@ -156,7 +156,7 @@ class FOOTLIB_OT_remove_animation(bpy.types.Operator):
 class FOOTLIB_OT_add_track(bpy.types.Operator):
     bl_idname = "footlib.add_track"
     bl_label = "Add Selected Anchor Track"
-    bl_description = "Add an animation track for the selected FootLib anchor Empty"
+    bl_description = "Add an animation track for the selected parent object"
 
     def execute(self, context):
         animation = _active_animation(context.scene)
@@ -165,7 +165,7 @@ class FOOTLIB_OT_add_track(bpy.types.Operator):
             self.report({"ERROR"}, "Create or select an animation first.")
             return {"CANCELLED"}
         if anchor is None:
-            self.report({"ERROR"}, "Select an enabled Empty animation anchor.")
+            self.report({"ERROR"}, "Select a parent object with children to use as an animation anchor.")
             return {"CANCELLED"}
         anchor_id = anchor_path(anchor)
         if any(track.anchor_id == anchor_id for track in animation.tracks):
@@ -205,7 +205,7 @@ class FOOTLIB_OT_capture_keyframe(bpy.types.Operator):
             self.report({"ERROR"}, "Select an animation track first.")
             return {"CANCELLED"}
         if anchor is None:
-            self.report({"ERROR"}, "Select the Empty corresponding to this track.")
+            self.report({"ERROR"}, "Select the parent object corresponding to this track.")
             return {"CANCELLED"}
         track = animation.tracks[animation.active_track_index]
         if anchor_path(anchor) != track.anchor_id:
@@ -274,8 +274,7 @@ def build_animation_document(context):
     anchors = {}
     anchor_objects = sorted(
         (
-            obj for obj in scene.objects
-            if obj.type == "EMPTY" and obj.get("footlib_anchor", True)
+            obj for obj in scene.objects if obj.children
         ),
         key=lambda item: anchor_path(item),
     )
@@ -286,10 +285,10 @@ def build_animation_document(context):
             raise ValueError(f'Duplicate anchor path "{anchor_id}".')
         parent = obj.parent
         while parent is not None and not (
-            parent.type == "EMPTY" and parent.get("footlib_anchor", True)
+            parent.children
         ):
             parent = parent.parent
-        anchor_indices[obj.name] = len(anchor_indices)
+        anchor_indices[obj] = len(anchor_indices)
         anchors[anchor_id] = {
             "parent": anchor_path(parent) if parent else None,
             "pivot": [
@@ -309,10 +308,8 @@ def build_animation_document(context):
         (item for item in scene.objects if item.type == "MESH" and item.visible_get()),
         key=lambda item: item.name,
     ):
-        parent = obj.parent
-        while parent is not None and not (
-            parent.type == "EMPTY" and parent.get("footlib_anchor", True)
-        ):
+        parent = obj if obj.children else obj.parent
+        while parent is not None and not parent.children:
             parent = parent.parent
         if parent is None:
             continue
@@ -324,7 +321,7 @@ def build_animation_document(context):
             mesh.calc_loop_triangles()
             if mesh.loop_triangles:
                 anchor_id = anchor_path(parent)
-                part_index = anchor_indices[parent.name]
+                part_index = anchor_indices[parent]
                 if part_index not in anchors[anchor_id]["parts"]:
                     anchors[anchor_id]["parts"].append(part_index)
         finally:
