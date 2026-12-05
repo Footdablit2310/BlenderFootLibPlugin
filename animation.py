@@ -521,9 +521,11 @@ def register():
         bpy.utils.register_class(cls)
     bpy.types.Scene.footlib_animations = CollectionProperty(type=FOOTLIB_PG_animation)
     bpy.types.Scene.footlib_active_animation_index = IntProperty(default=0, min=0)
+    bpy.types.TOPBAR_MT_file_export.append(_draw_footlib_export_menu)
 
 
 def unregister():
+    bpy.types.TOPBAR_MT_file_export.remove(_draw_footlib_export_menu)
     del bpy.types.Scene.footlib_active_animation_index
     del bpy.types.Scene.footlib_animations
     for cls in reversed(_CLASSES):
