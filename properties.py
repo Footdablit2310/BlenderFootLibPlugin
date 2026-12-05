@@ -1,7 +1,7 @@
 """Scene-level project settings for FootLib Tools."""
 
 import bpy
-from bpy.props import BoolProperty, StringProperty
+from bpy.props import StringProperty
 
 
 def register():
@@ -21,16 +21,10 @@ def register():
         subtype="DIR_PATH",
         default="//",
     )
-    bpy.types.Scene.footlib_auto_export = BoolProperty(
-        name="Auto Export",
-        description="Automatically export when the project is saved (planned)",
-        default=False,
-    )
 
 
 def unregister():
     for name in (
-        "footlib_auto_export",
         "footlib_export_directory",
         "footlib_block_name",
         "footlib_namespace",

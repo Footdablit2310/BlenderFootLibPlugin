@@ -32,7 +32,6 @@ blender --command extension validate
 - **Namespace**: Minecraft resource namespace.
 - **Block Name**: base name for block model, texture, and animation assets.
 - **Export Directory**: root directory for generated assets.
-- **Auto Export**: reserved setting; automatic export is not implemented yet.
 
 ## Planned features
 

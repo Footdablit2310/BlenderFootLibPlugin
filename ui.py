@@ -20,7 +20,6 @@ class FOOTLIB_PT_project(bpy.types.Panel):
         column.prop(scene, "footlib_export_directory")
 
         layout.separator()
-        layout.prop(scene, "footlib_auto_export")
         layout.label(text="Exporter and animation tools are being added.", icon="INFO")
 
 
