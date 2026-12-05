@@ -29,12 +29,18 @@ def _to_footlib(vector: Vector, units_per_blender_unit: float) -> tuple[float, f
     return (vector.x * scale, vector.z * scale, -vector.y * scale)
 
 
+def _is_anchor(obj):
+    """An object with children is an automatic animation anchor."""
+    return bool(obj.children)
+
+
 def _nearest_anchor(obj):
-    parent = obj.parent
-    while parent is not None:
-        if parent.type == "EMPTY" and parent.get("footlib_anchor", True):
-            return parent
-        parent = parent.parent
+    """Return this object if it is a parent, otherwise its nearest parent anchor."""
+    current = obj
+    while current is not None:
+        if _is_anchor(current):
+            return current
+        current = current.parent
     return None
 
 
@@ -117,7 +123,7 @@ def export_block_assets(context, report=None):
     anchors = {}
     anchor_indices = {}
     anchor_objects = sorted(
-        (obj for obj in scene.objects if obj.type == "EMPTY" and obj.get("footlib_anchor", True)),
+        (obj for obj in scene.objects if _is_anchor(obj)),
         key=lambda item: _anchor_id(item),
     )
     for obj in anchor_objects:
@@ -125,8 +131,8 @@ def export_block_assets(context, report=None):
         anchor_id = _anchor_id(obj)
         if anchor_id in anchors:
             raise ValueError(f'Duplicate anchor path "{anchor_id}". Rename one of the Empty objects.')
-        anchor_indices[obj.name] = len(anchor_indices)
-        anchors[obj.name] = {
+        anchor_indices[obj] = len(anchor_indices)
+        anchors[anchor_id] = {
             "id": anchor_id,
             "parent": _anchor_id(parent) if parent else None,
             "pivot": _to_footlib(obj.matrix_world.translation, units),
@@ -154,11 +160,11 @@ def export_block_assets(context, report=None):
             mesh.calc_loop_triangles()
             uv_layer = mesh.uv_layers.active
             anchor = _nearest_anchor(obj)
-            anchor_index = anchor_indices.get(anchor.name, -1) if anchor else -1
+            anchor_index = anchor_indices.get(anchor, -1) if anchor else -1
             if not mesh.loop_triangles:
                 continue
-            if anchor and anchor_index not in anchors[anchor.name]["parts"]:
-                anchors[anchor.name]["parts"].append(anchor_index)
+            if anchor and anchor_index not in anchors[_anchor_id(anchor)]["parts"]:
+                anchors[_anchor_id(anchor)]["parts"].append(anchor_index)
 
             vertex_base = len(vertices)
             for vertex in mesh.vertices:
@@ -239,7 +245,7 @@ def _anchor_id(obj):
     parts = []
     current = obj
     while current is not None:
-        if current.type == "EMPTY" and current.get("footlib_anchor", True):
+        if _is_anchor(current):
             parts.append(_safe_name(current.get("footlib_anchor_name", current.name), "anchor").lower())
         current = current.parent
     return "/".join(reversed(parts))
