@@ -1,6 +1,6 @@
 schema_version = "1.0.0"
 id = "footlib"
-version = "0.2.0"
+version = "0.2.1"
 name = "FootLib Tools"
 tagline = "Prepare and export assets for the FootLib Minecraft library"
 maintainer = "Footdablit2310"
